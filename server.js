@@ -9,12 +9,22 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const SETTINGS_MONGO_URI = 'mongodb+srv://herovimuvimu_db_user:jA9fT4wdp231lLGX@cluster0.elwnbbz.mongodb.net/';
-const SETTINGS_DB_NAME = 'MIYORA_SETTINGS';
-const SETTINGS_COLLECTION_NAME = 'miyora_bot_settings';
+const MONGO_URI = 'mongodb+srv://herovimuvimu_db_user:jA9fT4wdp231lLGX@cluster0.elwnbbz.mongodb.net/MAIRADB';
+const client = new MongoClient(MONGO_URI, { maxPoolSize: 5 });
+let isDbConnected = false;
 
-const settingsClient = new MongoClient(SETTINGS_MONGO_URI, { maxPoolSize: 5 });
-let isSettingsDbConnected = false;
+const CHAR_MAP = {
+    '0': 'c',
+    '1': 'j',
+    '2': 'k',
+    '3': 'm',
+    '4': 'p',
+    '5': 'q',
+    '6': 'r',
+    '7': 't',
+    '8': 'v',
+    '9': 'z'
+};
 
 const baseDefaultSettings = {
     prefix: '.',
@@ -23,25 +33,38 @@ const baseDefaultSettings = {
     mode: 'public',
     footer: '𝐌𝐈𝐘𝐎𝐑𝐀 𝐌𝐃 🌸 ᴛᴇᴄʜ',
     antidelete: false,
-    antiedit: false,
-    panelPassword: ''
+    antiedit: false
 };
 
-async function getSettingsDb() {
-    if (!isSettingsDbConnected) {
-        await settingsClient.connect();
-        isSettingsDbConnected = true;
+function generatePassword(ownerNumber) {
+    const cleanNum = String(ownerNumber || '').replace(/\D/g, '');
+    return cleanNum
+        .split('')
+        .map((d) => CHAR_MAP[d] || d)
+        .reverse()
+        .join('');
+}
+
+function verifyPassword(ownerKey, providedPass) {
+    if (!ownerKey || !providedPass) return false;
+    return String(providedPass).trim() === generatePassword(ownerKey);
+}
+
+async function getDb() {
+    if (!isDbConnected) {
+        await client.connect();
+        isDbConnected = true;
     }
-    return settingsClient.db(SETTINGS_DB_NAME);
+    return client.db('MAIRADB');
 }
 
 async function getSettingsCollection() {
-    const db = await getSettingsDb();
-    return db.collection(SETTINGS_COLLECTION_NAME);
+    const db = await getDb();
+    return db.collection('miyora_bot_settings');
 }
 
 async function loadSessionSettings(ownerNumber) {
-    const ownerKey = String(ownerNumber || '').replace(/\D/g, '') || String(ownerNumber || '').trim();
+    const ownerKey = String(ownerNumber || '').replace(/\D/g, '');
     let merged = { ...baseDefaultSettings };
 
     if (!ownerKey) return merged;
@@ -52,36 +75,16 @@ async function loadSessionSettings(ownerNumber) {
         if (saved && saved.settings) {
             merged = { ...baseDefaultSettings, ...saved.settings };
         }
-
-        const gqPassCol = settingsClient.db('GQueen').collection('PASS');
-        const passDoc = await gqPassCol.findOne({
-            $or: [{ _id: ownerKey }, { _id: String(ownerNumber).trim() }]
-        });
-
-        if (passDoc?.password && merged.panelPassword !== String(passDoc.password)) {
-            merged.panelPassword = String(passDoc.password);
-            await settingsCol.updateOne(
-                { ownerNumber: ownerKey },
-                {
-                    $set: {
-                        ownerNumber: ownerKey,
-                        'settings.panelPassword': merged.panelPassword,
-                        updatedAt: new Date()
-                    }
-                },
-                { upsert: true }
-            );
-        }
     } catch (err) {
-        isSettingsDbConnected = false;
-        console.error(`⚠️ loadSessionSettings error for ${ownerKey}:`, err.message || err);
+        isDbConnected = false;
+        console.error(err.message || err);
     }
 
     return merged;
 }
 
 async function saveSessionSettings(ownerNumber, settingsObj) {
-    const ownerKey = String(ownerNumber || '').replace(/\D/g, '') || String(ownerNumber || '').trim();
+    const ownerKey = String(ownerNumber || '').replace(/\D/g, '');
     const cleanData = {
         prefix: settingsObj.prefix || baseDefaultSettings.prefix,
         name: settingsObj.name || baseDefaultSettings.name,
@@ -90,8 +93,7 @@ async function saveSessionSettings(ownerNumber, settingsObj) {
         footer: settingsObj.footer || baseDefaultSettings.footer,
         antidelete: Boolean(settingsObj.antidelete),
         antiedit: Boolean(settingsObj.antiedit),
-        ...(settingsObj.logo ? { logo: settingsObj.logo } : {}),
-        ...(settingsObj.panelPassword ? { panelPassword: String(settingsObj.panelPassword) } : {})
+        ...(settingsObj.logo ? { logo: settingsObj.logo } : {})
     };
 
     const settingsCol = await getSettingsCollection();
@@ -110,19 +112,6 @@ async function saveSessionSettings(ownerNumber, settingsObj) {
     return cleanData;
 }
 
-async function verifySessionAuth(req, ownerKey) {
-    const providedPass = String(
-        req.headers['x-panel-password'] ||
-        req.body?.password ||
-        req.query?.password ||
-        ''
-    ).trim();
-
-    if (!providedPass) return false;
-    const current = await loadSessionSettings(ownerKey);
-    return Boolean(current.panelPassword && providedPass === String(current.panelPassword).trim());
-}
-
 app.use(express.json());
 app.use(express.static(__dirname));
 
@@ -136,88 +125,62 @@ app.use((req, res, next) => {
     next();
 });
 
-app.get('/api/sessions', async (req, res) => {
-    try {
-        const settingsCol = await getSettingsCollection();
-        const settingsDocs = await settingsCol
-            .find({}, { projection: { ownerNumber: 1, _id: 0 } })
-            .toArray();
-
-        const nums = new Set();
-        for (const s of settingsDocs) {
-            const n = String(s.ownerNumber || '').replace(/\D/g, '');
-            if (n) nums.add(n);
-        }
-
-        res.json({ ok: true, sessions: Array.from(nums) });
-    } catch (err) {
-        isSettingsDbConnected = false;
-        console.error('[settings-web] /api/sessions error:', err);
-        res.status(500).json({ ok: false, error: err.message });
-    }
-});
-
 app.post('/api/auth/login', async (req, res) => {
     try {
-        const rawOwner = req.body?.ownerNumber || '';
-        const ownerKey = String(rawOwner).replace(/\D/g, '') || String(rawOwner).trim();
+        const ownerKey = String(req.body?.ownerNumber || '').replace(/\D/g, '');
         const password = String(req.body?.password || '').trim();
 
-        if (!ownerKey || !password) {
-            return res.status(400).json({ ok: false, error: 'Session number and password required' });
+        if (!ownerKey || ownerKey.length < 11) {
+            return res.status(400).json({ ok: false, error: 'Number must be at least 11 digits' });
         }
 
-        const current = await loadSessionSettings(ownerKey);
-        if (!current.panelPassword || password !== String(current.panelPassword).trim()) {
-            return res.status(401).json({ ok: false, error: 'Invalid session number or password' });
+        if (!password) {
+            return res.status(400).json({ ok: false, error: 'Password required' });
         }
 
-        const { panelPassword, ...safeSettings } = current;
-        res.json({ ok: true, ownerNumber: ownerKey, settings: safeSettings });
+        if (!verifyPassword(ownerKey, password)) {
+            return res.status(401).json({ ok: false, error: 'Invalid number or password' });
+        }
+
+        const settings = await loadSessionSettings(ownerKey);
+        res.json({ ok: true, ownerNumber: ownerKey, settings });
     } catch (err) {
-        isSettingsDbConnected = false;
-        console.error('[settings-web] /api/auth/login error:', err);
+        isDbConnected = false;
         res.status(500).json({ ok: false, error: err.message });
     }
 });
 
 app.get('/api/settings/:ownerNumber', async (req, res) => {
     try {
-        const ownerKey =
-            String(req.params.ownerNumber || '').replace(/\D/g, '') ||
-            String(req.params.ownerNumber || '').trim();
+        const ownerKey = String(req.params.ownerNumber || '').replace(/\D/g, '');
+        const providedPass = req.headers['x-panel-password'] || req.query?.password || '';
 
-        if (!ownerKey) {
-            return res.status(400).json({ ok: false, error: 'Invalid session number' });
+        if (!ownerKey || ownerKey.length < 11) {
+            return res.status(400).json({ ok: false, error: 'Number must be at least 11 digits' });
         }
 
-        const authed = await verifySessionAuth(req, ownerKey);
-        if (!authed) {
+        if (!verifyPassword(ownerKey, providedPass)) {
             return res.status(401).json({ ok: false, error: 'Unauthorized' });
         }
 
-        const current = await loadSessionSettings(ownerKey);
-        const { panelPassword, ...safeSettings } = current;
-        res.json({ ok: true, ownerNumber: ownerKey, settings: safeSettings });
+        const settings = await loadSessionSettings(ownerKey);
+        res.json({ ok: true, ownerNumber: ownerKey, settings });
     } catch (err) {
-        isSettingsDbConnected = false;
-        console.error('[settings-web] GET /api/settings error:', err);
+        isDbConnected = false;
         res.status(500).json({ ok: false, error: err.message });
     }
 });
 
 app.post('/api/settings/:ownerNumber', async (req, res) => {
     try {
-        const ownerKey =
-            String(req.params.ownerNumber || '').replace(/\D/g, '') ||
-            String(req.params.ownerNumber || '').trim();
+        const ownerKey = String(req.params.ownerNumber || '').replace(/\D/g, '');
+        const providedPass = req.headers['x-panel-password'] || req.body?.password || '';
 
-        if (!ownerKey) {
-            return res.status(400).json({ ok: false, error: 'Invalid session number' });
+        if (!ownerKey || ownerKey.length < 11) {
+            return res.status(400).json({ ok: false, error: 'Number must be at least 11 digits' });
         }
 
-        const authed = await verifySessionAuth(req, ownerKey);
-        if (!authed) {
+        if (!verifyPassword(ownerKey, providedPass)) {
             return res.status(401).json({ ok: false, error: 'Unauthorized' });
         }
 
@@ -238,13 +201,10 @@ app.post('/api/settings/:ownerNumber', async (req, res) => {
             delete nextSettings.logo;
         }
 
-        const savedClean = await saveSessionSettings(ownerKey, nextSettings);
-        const { panelPassword, ...safeSettings } = savedClean;
-
-        res.json({ ok: true, ownerNumber: ownerKey, settings: safeSettings });
+        const saved = await saveSessionSettings(ownerKey, nextSettings);
+        res.json({ ok: true, ownerNumber: ownerKey, settings: saved });
     } catch (err) {
-        isSettingsDbConnected = false;
-        console.error('[settings-web] POST /api/settings error:', err);
+        isDbConnected = false;
         res.status(500).json({ ok: false, error: err.message });
     }
 });
@@ -254,5 +214,5 @@ app.get('*', (req, res) => {
 });
 
 app.listen(PORT, () => {
-    console.log(`⚙️ MIYORA MD Settings Web running on port ${PORT}`);
+    console.log(`MIYORA MD Settings Web running on port ${PORT}`);
 });
