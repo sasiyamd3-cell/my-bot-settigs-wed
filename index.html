@@ -1,449 +1,260 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MIYORA MD — Bot Settings</title>
-<meta name="description" content="Edit your Miyora MD bot settings." />
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Klee+One:wght@600&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --ink:#08090d;
-    --ink-2:#101019;
-    --ink-3:#191827;
-    --sakura:#a970ff;
-    --sakura-deep:#7138e8;
-    --lantern:#d9b8ff;
-    --lantern-soft:#f0ddff;
-    --paper:#f8f6ff;
-    --muted:#9994aa;
-    --line:rgba(177,132,255,.19);
-    --danger:#ff929d;
-    --good:#8cebb0;
-  }
-  *{box-sizing:border-box}
-  html{min-height:100%;scroll-behavior:smooth}
-  html,body{margin:0;padding:0}
-  body{
-    min-height:100vh;color:var(--paper);font-family:Inter,sans-serif;
-    background:
-      radial-gradient(ellipse 72% 52% at 50% -12%,rgba(125,73,222,.32),transparent 72%),
-      radial-gradient(ellipse 42% 42% at 0% 80%,rgba(94,52,180,.16),transparent 72%),
-      radial-gradient(ellipse 42% 42% at 100% 65%,rgba(156,83,220,.12),transparent 72%),
-      #08090d;
-    overflow-x:hidden;
-  }
-  body:before,body:after{
-    content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:50%;
-    filter:blur(85px);opacity:.28;animation:miyoraFloat 13s ease-in-out infinite alternate;
-  }
-  body:before{width:280px;height:280px;left:-130px;top:20%;background:#8b43ed}
-  body:after{width:300px;height:300px;right:-150px;bottom:5%;background:#bd54d9;animation-delay:-5s}
-  @keyframes miyoraFloat{to{transform:translate(35px,-35px) scale(1.12)}}
-  .stage{min-height:100vh;padding:38px 18px 38px;display:flex;flex-direction:column;align-items:center}
-  .brand{display:flex;align-items:center;gap:13px;margin-bottom:8px;position:relative;justify-content:center;flex-wrap:wrap}
-  .kanji-badge{
-    width:48px;height:48px;border-radius:17px;
-    background:linear-gradient(145deg,rgba(190,130,255,.24),rgba(104,54,170,.13));
-    border:1px solid rgba(221,185,255,.25);
-    display:flex;align-items:center;justify-content:center;
-    font-family:'Klee One',cursive;font-size:22px;color:var(--sakura);
-    flex-shrink:0;overflow:hidden;
-    box-shadow:0 8px 30px #8b43ed25,inset 0 1px 0 #ffffff20;
-  }
-  .kanji-badge img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
-  h1.wordmark{
-    font-family:Inter,sans-serif;font-size:clamp(25px,5vw,34px);
-    font-weight:800;letter-spacing:-1.4px;margin:0;
-    background:linear-gradient(100deg,#fff 18%,#d8b3ff 62%,#f0c8ff);
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-  }
-  .panel-live{
-    display:inline-flex;align-items:center;gap:7px;
-    padding:7px 11px;border-radius:999px;
-    color:#d9c3ff;background:rgba(158,105,255,.10);
-    border:1px solid rgba(187,147,255,.22);
-    font-size:9px;font-weight:800;letter-spacing:1.25px;
-  }
-  .panel-live i{
-    width:6px;height:6px;border-radius:50%;background:#65e6a2;
-    box-shadow:0 0 10px #65e6a2;display:inline-block;
-  }
-  .tagline{max-width:410px;margin:12px 0 30px;color:#aaa0ba;font-size:13px;line-height:1.75;text-align:center}
-  .card{
-    width:100%;max-width:490px;padding:26px;
-    background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.022));
-    border:1px solid rgba(190,155,255,.18);border-radius:26px;
-    box-shadow:0 28px 85px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.08);
-    backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);
-    animation:miyoraEnter .55s ease both;
-  }
-  @keyframes miyoraEnter{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
-  .eyebrow{
-    color:#c9a7ff;font-family:Inter,sans-serif;font-size:11px;
-    font-weight:800;letter-spacing:1.8px;text-transform:uppercase;margin:0 0 22px;
-    display:flex;align-items:center;justify-content:space-between;
-  }
-  .field{margin-bottom:17px}
-  label.field-label{display:block;font-size:12px;color:#ded4eb;font-weight:600;margin-bottom:9px}
-  input,select,textarea{
-    width:100%;min-height:51px;padding:14px 15px;
-    border-radius:14px;border:1px solid rgba(255,255,255,.105);
-    background:rgba(255,255,255,.045);color:#fff;
-    font-family:Inter,sans-serif;font-size:14px;outline:none;
-    transition:border-color .2s,background .2s,box-shadow .2s;
-  }
-  input::placeholder{color:#777087}
-  select{cursor:pointer}
-  select option{background:#171126;color:#fff}
-  input:focus,select:focus,textarea:focus{
-    border-color:#a970ff;background:rgba(169,112,255,.075);
-    box-shadow:0 0 0 4px rgba(169,112,255,.13);
-  }
-  input[type="text"].pw,input[type="password"].pw{letter-spacing:.12em}
-  .hint{font-size:11px;color:#9990a9;line-height:1.65;margin:8px 0 0}
-  .btn{
-    min-height:51px;width:100%;border:0;border-radius:15px;padding:14px 18px;
-    background:linear-gradient(110deg,#a970ff,#7138e8);color:#fff;
-    font-family:Inter,sans-serif;font-size:14px;font-weight:750;cursor:pointer;
-    box-shadow:0 10px 28px rgba(113,56,232,.30);
-    transition:transform .2s,box-shadow .2s,filter .2s;
-  }
-  .btn:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(113,56,232,.40);filter:brightness(1.07)}
-  .btn:active{transform:scale(.985)}
-  .btn:disabled{opacity:.58;transform:none;cursor:wait}
-  .btn.secondary{
-    margin-top:11px;background:rgba(255,255,255,.045);
-    border:1px solid rgba(221,185,255,.2);color:#e9d8ff;box-shadow:none;
-  }
-  .btn.secondary:hover{background:rgba(168,85,247,.1);border-color:#bd8aff66}
-  .btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #d7b3ff;outline-offset:3px}
-  .spinner{
-    display:inline-block;width:15px;height:15px;
-    border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;
-    margin-right:8px;vertical-align:-2px;animation:spin-loader .7s linear infinite;
-  }
-  @keyframes spin-loader{to{transform:rotate(360deg)}}
-  .msg{margin-top:15px;padding:13px 15px;border-radius:14px;font-size:12px;line-height:1.7;display:none}
-  .msg.show{display:block}
-  .msg.error{background:#ff737310;color:#ffabb2;border:1px solid #ff85852b}
-  .msg.good{background:#67e89a10;color:#9aefb7;border:1px solid #67e89a2b}
-  .toggle-row{
-    display:flex;align-items:center;justify-content:space-between;
-    padding:15px 14px;margin-bottom:11px;border-radius:16px;
-    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.085);
-    transition:background .2s,border-color .2s;
-  }
-  .toggle-row:hover{background:rgba(168,85,247,.07);border-color:#b879ff40}
-  .toggle-row .label-group{display:flex;flex-direction:column}
-  .toggle-row .t-title{font-size:13px;font-weight:700;color:#f5edff}
-  .toggle-row .t-sub{font-size:11px;color:#a49ab4;line-height:1.5;margin-top:4px}
-  .switch{position:relative;width:48px;height:28px;flex-shrink:0;margin-left:14px}
-  .switch input{display:none;width:auto;padding:0}
-  .switch .track{
-    position:absolute;inset:0;background:#484052;border:1px solid #ffffff12;
-    border-radius:999px;transition:background .18s ease;cursor:pointer;
-  }
-  .switch .thumb{
-    position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;
-    background:var(--paper);transition:transform .18s ease;box-shadow:0 2px 7px #0005;
-  }
-  .switch input:checked + .track{background:linear-gradient(120deg,#b56cff,#7938e8)}
-  .switch input:checked + .track .thumb{transform:translateX(20px)}
-  .section-title{font-size:10px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:#c6a4eb;margin:25px 0 13px}
-  .section-title:first-of-type{margin-top:4px}
-  .top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-  .number-pill{
-    font-family:'Space Mono',monospace;color:#e5ccff;
-    background:rgba(169,112,255,.12);border:1px solid rgba(187,147,255,.25);
-    padding:7px 12px;font-size:11px;border-radius:999px;
-  }
-  .preview-box{
-    margin:12px 0 18px;padding:13px;border-radius:16px;text-align:center;
-    background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);
-  }
-  .preview-box img{max-height:135px;max-width:100%;border-radius:12px;object-fit:cover}
-  footer{margin-top:28px;color:#8d849c;font-size:11px;line-height:1.8;text-align:center}
-  footer .mark{color:#c084fc}
-  #loginView,#settingsView{display:none;width:100%;max-width:490px}
-  #loginView.show,#settingsView.show{display:block}
-  @media(max-width:520px){
-    .stage{padding:30px 15px 28px}
-    .card{padding:21px 17px;border-radius:24px}
-    .brand{gap:11px}
-    .kanji-badge{width:43px;height:43px;border-radius:15px}
-    .panel-live{margin-top:4px}
-    .tagline{font-size:12px;margin-bottom:25px}
-  }
-  @media(prefers-reduced-motion:reduce){
-    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MIYORA MD 🌸 // Settings Panel</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --card: #0c1222;
+      --line: #1f2d4d;
+      --cyan: #00f0ff;
+      --pink: #ff2a85;
+      --ok: #22e584;
+      --text: #eef3fc;
+      --muted: #8c9db9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #152344 0%, var(--bg) 68%);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .panel {
+      width: 100%;
+      max-width: 500px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: 0 0 42px rgba(0, 240, 255, 0.08);
+    }
+    .brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    h1 { font-size: 1.3rem; color: var(--cyan); }
+    .chip {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 42, 133, 0.14);
+      border: 1px solid rgba(255, 42, 133, 0.45);
+      color: #ff8ab8;
+    }
+    .sub { font-size: 0.84rem; color: var(--muted); margin-bottom: 18px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin: 10px 0 6px; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #070b15;
+      color: var(--text);
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--cyan); }
+    .toggles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .toggle-box {
+      background: #070b15;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+    .toggle-box input { width: auto; margin: 0; }
+    button {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px;
+      border: 0;
+      border-radius: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--cyan); color: #050811; }
+    .btn-logout { background: var(--pink); color: #fff; margin-top: 10px; }
+    .status {
+      margin-top: 14px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: #070b15;
+      border: 1px solid var(--line);
+      font-size: 0.85rem;
+      min-height: 40px;
+      word-break: break-word;
+    }
+    .hidden { display: none; }
+  </style>
 </head>
 <body>
-
-<div class="stage">
-
-  <div class="brand">
-    <div class="kanji-badge" aria-hidden="true">
-      <img src="https://files.catbox.moe/u6ek3x.png" alt="Miyora MD logo" onerror="this.style.display='none'; this.parentElement.textContent='桜';" />
+  <div class="panel">
+    <div class="brand">
+      <h1>MIYORA MD 🌸 // SETTINGS</h1>
+      <span id="activeBadge" class="chip">LOCKED</span>
     </div>
-    <h1 class="wordmark">MIYORA MD</h1>
-    <span class="panel-live"><i></i> API PANEL</span>
-  </div>
-  <p class="tagline">Your bot. Your identity. Your control.<br>Securely manage your Miyora MD settings in one place.</p>
+    <p class="sub">Sign in with your WhatsApp number and the panel password sent by the bot.</p>
 
-  <div id="loginView" class="card show">
-    <p class="eyebrow">Sign in</p>
-    <div class="field">
-      <label class="field-label" for="loginNumber">WhatsApp number</label>
-      <input id="loginNumber" type="tel" inputmode="numeric" placeholder="94771234567" autocomplete="tel" />
+    <div id="loginBox">
+      <label for="phoneInput">WhatsApp Number (Country Code + Number)</label>
+      <input id="phoneInput" placeholder="9477xxxxxxx" />
+
+      <label for="passInput">Panel Password</label>
+      <input id="passInput" type="password" placeholder="Password from bot" />
+
+      <button class="btn-primary" onclick="doLogin()">Unlock Settings</button>
     </div>
 
-    <div class="field">
-      <label class="field-label" for="loginPassword">Settings password</label>
-      <input id="loginPassword" class="pw" type="password" placeholder="••••••••" autocomplete="off" />
-      <p class="hint">Enter your WhatsApp number (at least 11 digits with country code) and your settings password.</p>
-    </div>
-
-    <button id="loginBtn" class="btn" type="button" style="margin-top: 14px;">Log in</button>
-
-    <div id="loginMsg" class="msg" role="status"></div>
-  </div>
-
-  <div id="settingsView" class="card">
-    <div class="top-bar">
-      <p class="eyebrow" style="margin-bottom:0;">Your bot</p>
-      <span id="numberPill" class="number-pill"></span>
-    </div>
-
-    <p class="section-title">Identity & Mode</p>
-
-    <div class="field">
-      <label class="field-label" for="botName">Bot name</label>
-      <input id="botName" type="text" placeholder="𝐌𝐈𝐘𝐎𝐑𝐀 𝐌𝐃 🌸" />
-    </div>
-
-    <div class="field">
-      <label class="field-label" for="prefix">Command prefix</label>
-      <input id="prefix" type="text" maxlength="4" placeholder="." />
-    </div>
-
-    <div class="field">
-      <label class="field-label" for="mode">Reply mode</label>
-      <select id="mode">
-        <option value="public">Public — anyone can use the bot</option>
-        <option value="private">Private — only owner/bot can use the bot</option>
-      </select>
-    </div>
-
-    <div class="field">
-      <label class="field-label" for="logo">Menu logo URL</label>
-      <input id="logo" type="text" placeholder="https://files.catbox.moe/u6ek3x.png" />
-    </div>
-
-    <div class="preview-box">
-      <img id="logoPreview" src="https://files.catbox.moe/u6ek3x.png" alt="Logo preview" onerror="this.style.display='none'" onload="this.style.display='inline-block'" />
-    </div>
-
-    <p class="section-title">Protection & Automation</p>
-
-    <div class="toggle-row">
-      <div class="label-group">
-        <span class="t-title">Anti-delete</span>
-        <span class="t-sub">Recover deleted messages, photos, videos, audio, and stickers</span>
+    <div id="editorBox" class="hidden">
+      <div class="row2">
+        <div>
+          <label for="prefixInput">Command Prefix</label>
+          <input id="prefixInput" maxlength="5" />
+        </div>
+        <div>
+          <label for="modeInput">Bot Mode</label>
+          <select id="modeInput">
+            <option value="public">public</option>
+            <option value="private">private</option>
+          </select>
+        </div>
       </div>
-      <label class="switch">
-        <input id="antidelete" type="checkbox" />
-        <span class="track"><span class="thumb"></span></span>
-      </label>
-    </div>
 
-    <div class="toggle-row">
-      <div class="label-group">
-        <span class="t-title">Anti-edit</span>
-        <span class="t-sub">Detect edited messages and show before & after text</span>
+      <label for="nameInput">Bot Display Name</label>
+      <input id="nameInput" />
+
+      <div class="row2">
+        <div>
+          <label for="fromInput">Region / From</label>
+          <input id="fromInput" />
+        </div>
+        <div>
+          <label for="footerInput">Footer Text</label>
+          <input id="footerInput" />
+        </div>
       </div>
-      <label class="switch">
-        <input id="antiedit" type="checkbox" />
-        <span class="track"><span class="thumb"></span></span>
-      </label>
+
+      <label for="logoInput">Logo / Banner URL</label>
+      <input id="logoInput" placeholder="https://files.catbox.moe/..." />
+
+      <div class="toggles">
+        <label class="toggle-box">
+          <input type="checkbox" id="antideleteInput" />
+          <span>Anti-Delete</span>
+        </label>
+        <label class="toggle-box">
+          <input type="checkbox" id="antieditInput" />
+          <span>Anti-Edit</span>
+        </label>
+      </div>
+
+      <button class="btn-primary" onclick="doSave()">Save & Sync Settings</button>
+      <button class="btn-logout" onclick="doLogout()">Logout</button>
     </div>
 
-    <button id="saveBtn" class="btn" type="button" style="margin-top: 18px;">Save settings</button>
-    <button id="logoutBtn" class="btn secondary" type="button">Log out</button>
-
-    <div id="settingsMsg" class="msg" role="status"></div>
+    <div id="statusBox" class="status">Ready to sign in.</div>
   </div>
 
-  <footer>
-    <span class="mark"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="vertical-align:-2px;"><circle cx="12" cy="7" r="3"/><circle cx="17" cy="10.5" r="3"/><circle cx="15" cy="16" r="3"/><circle cx="9" cy="16" r="3"/><circle cx="7" cy="10.5" r="3"/></svg></span> Miyora MD — settings here only affect this number's bot. Built by Sasinda Denuwan.
-  </footer>
+  <script>
+    let sessionPhone = '';
+    let sessionPass = '';
 
-</div>
-
-<script>
-(function(){
-  const API_BASE = '';
-
-  const loginView = document.getElementById('loginView');
-  const settingsView = document.getElementById('settingsView');
-
-  const loginNumber = document.getElementById('loginNumber');
-  const loginPassword = document.getElementById('loginPassword');
-  const loginBtn = document.getElementById('loginBtn');
-  const loginMsg = document.getElementById('loginMsg');
-
-  const numberPill = document.getElementById('numberPill');
-  const botNameInput = document.getElementById('botName');
-  const prefixInput = document.getElementById('prefix');
-  const modeSelect = document.getElementById('mode');
-  const logoInput = document.getElementById('logo');
-  const logoPreview = document.getElementById('logoPreview');
-  const antideleteToggle = document.getElementById('antidelete');
-  const antieditToggle = document.getElementById('antiedit');
-  const saveBtn = document.getElementById('saveBtn');
-  const logoutBtn = document.getElementById('logoutBtn');
-  const settingsMsg = document.getElementById('settingsMsg');
-
-  let session = { ownerNumber: '', password: '' };
-
-  function showMsg(el, text, kind){
-    el.textContent = text;
-    el.className = 'msg show ' + kind;
-  }
-
-  function hideMsg(el){
-    el.className = 'msg';
-  }
-
-  function updatePreview(){
-    const url = logoInput.value.trim();
-    logoPreview.src = url || 'https://files.catbox.moe/u6ek3x.png';
-  }
-
-  function fillForm(s){
-    s = s || {};
-    botNameInput.value = s.name || '';
-    prefixInput.value = s.prefix || '.';
-    modeSelect.value = s.mode === 'private' ? 'private' : 'public';
-    logoInput.value = s.logo || '';
-    antideleteToggle.checked = Boolean(s.antidelete);
-    antieditToggle.checked = Boolean(s.antiedit);
-    updatePreview();
-  }
-
-  function showSettings(ownerNumber, s){
-    numberPill.textContent = ownerNumber;
-    fillForm(s);
-    loginView.classList.remove('show');
-    settingsView.classList.add('show');
-  }
-
-  function showLogin(){
-    settingsView.classList.remove('show');
-    loginView.classList.add('show');
-    loginPassword.value = '';
-  }
-
-  async function doLogin(){
-    const ownerNumber = loginNumber.value.replace(/[^0-9]/g, '');
-    const password = loginPassword.value.trim();
-    hideMsg(loginMsg);
-
-    if(!ownerNumber || ownerNumber.length < 11){
-      showMsg(loginMsg, 'Enter a valid WhatsApp number (at least 11 digits with country code).', 'error');
-      return;
-    }
-    if(!password){
-      showMsg(loginMsg, 'Enter your settings password.', 'error');
-      return;
+    function setStatus(text) {
+      document.getElementById('statusBox').textContent = text;
     }
 
-    loginBtn.disabled = true;
-    loginBtn.innerHTML = '<span class="spinner"></span>Signing in…';
+    function applySettingsToForm(s) {
+      document.getElementById('prefixInput').value = s.prefix || '.';
+      document.getElementById('modeInput').value = s.mode === 'private' ? 'private' : 'public';
+      document.getElementById('nameInput').value = s.name || '';
+      document.getElementById('fromInput').value = s.from || '';
+      document.getElementById('footerInput').value = s.footer || '';
+      document.getElementById('logoInput').value = s.logo || '';
+      document.getElementById('antideleteInput').checked = Boolean(s.antidelete);
+      document.getElementById('antieditInput').checked = Boolean(s.antiedit);
+    }
 
-    try{
-      const res = await fetch(API_BASE + '/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ownerNumber, password })
-      });
-      const data = await res.json().catch(() => ({}));
+    async function doLogin() {
+      const ownerNumber = document.getElementById('phoneInput').value.trim();
+      const password = document.getElementById('passInput').value.trim();
+      setStatus('Checking credentials...');
 
-      if(!data.ok){
-        showMsg(loginMsg, data.error || 'Incorrect number or password.', 'error');
-        return;
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ownerNumber, password })
+        });
+        const data = await res.json();
+        if (!data.ok) return setStatus(`❌ ${data.error}`);
+
+        sessionPhone = data.ownerNumber;
+        sessionPass = password;
+        applySettingsToForm(data.settings);
+
+        document.getElementById('loginBox').classList.add('hidden');
+        document.getElementById('editorBox').classList.remove('hidden');
+        document.getElementById('activeBadge').textContent = sessionPhone;
+        setStatus(`✅ Authenticated for ${sessionPhone}`);
+      } catch (err) {
+        setStatus(`❌ ${err.message}`);
       }
-
-      session = { ownerNumber: data.ownerNumber || ownerNumber, password };
-      showSettings(session.ownerNumber, data.settings);
-    } catch(err){
-      showMsg(loginMsg, 'Could not reach the settings server. Try again in a moment.', 'error');
-    } finally{
-      loginBtn.disabled = false;
-      loginBtn.textContent = 'Log in';
     }
-  }
 
-  async function doSave(){
-    hideMsg(settingsMsg);
+    async function doSave() {
+      if (!sessionPhone || !sessionPass) return;
+      setStatus('Saving settings to MIYORA_SETTINGS...');
 
-    const payload = {
-      name: botNameInput.value.trim(),
-      prefix: prefixInput.value.trim() || '.',
-      mode: modeSelect.value === 'private' ? 'private' : 'public',
-      logo: logoInput.value.trim(),
-      antidelete: antideleteToggle.checked,
-      antiedit: antieditToggle.checked
-    };
+      const payload = {
+        password: sessionPass,
+        prefix: document.getElementById('prefixInput').value.trim(),
+        mode: document.getElementById('modeInput').value,
+        name: document.getElementById('nameInput').value.trim(),
+        from: document.getElementById('fromInput').value.trim(),
+        footer: document.getElementById('footerInput').value.trim(),
+        logo: document.getElementById('logoInput').value.trim(),
+        antidelete: document.getElementById('antideleteInput').checked,
+        antiedit: document.getElementById('antieditInput').checked
+      };
 
-    saveBtn.disabled = true;
-    saveBtn.innerHTML = '<span class="spinner"></span>Saving…';
+      try {
+        const res = await fetch(`/api/settings/${encodeURIComponent(sessionPhone)}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-panel-password': sessionPass
+          },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!data.ok) return setStatus(`❌ ${data.error}`);
 
-    try{
-      const res = await fetch(API_BASE + '/api/settings/' + encodeURIComponent(session.ownerNumber), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-panel-password': session.password
-        },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json().catch(() => ({}));
-
-      if(!data.ok){
-        if(res.status === 401){
-          showLogin();
-          showMsg(loginMsg, 'Invalid session password. Please log in again.', 'error');
-          return;
-        }
-        showMsg(settingsMsg, data.error || 'Could not save settings.', 'error');
-        return;
+        applySettingsToForm(data.settings);
+        setStatus('✅ Settings saved! Bot will apply changes automatically.');
+      } catch (err) {
+        setStatus(`❌ ${err.message}`);
       }
-
-      showMsg(settingsMsg, 'Settings saved. Your bot will use these right away.', 'good');
-    } catch(err){
-      showMsg(settingsMsg, 'Could not reach the settings server. Try again in a moment.', 'error');
-    } finally{
-      saveBtn.disabled = false;
-      saveBtn.textContent = 'Save settings';
     }
-  }
 
-  logoInput.addEventListener('input', updatePreview);
-  loginBtn.addEventListener('click', doLogin);
-  loginPassword.addEventListener('keydown', (e) => { if(e.key === 'Enter') doLogin(); });
-  loginNumber.addEventListener('keydown', (e) => { if(e.key === 'Enter') doLogin(); });
-  saveBtn.addEventListener('click', doSave);
-  logoutBtn.addEventListener('click', () => {
-    session = { ownerNumber: '', password: '' };
-    showLogin();
-  });
-})();
-</script>
-
+    function doLogout() {
+      sessionPhone = '';
+      sessionPass = '';
+      document.getElementById('passInput').value = '';
+      document.getElementById('editorBox').classList.add('hidden');
+      document.getElementById('loginBox').classList.remove('hidden');
+      document.getElementById('activeBadge').textContent = 'LOCKED';
+      setStatus('Logged out.');
+    }
+  </script>
 </body>
 </html>
