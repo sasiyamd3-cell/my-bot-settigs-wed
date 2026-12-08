@@ -28,6 +28,8 @@ const baseDefaultSettings = {
     logo: 'https://files.catbox.moe/u6ek3x.png',
     antidelete: false,
     antiedit: false,
+    channelreact: true,
+    channelReactJobs: [],
     panelPassword: ''
 };
 
@@ -87,12 +89,20 @@ async function readUserSettings(ownerKey) {
     return {
         ...baseDefaultSettings,
         ...saved,
+        channelreact: typeof saved.channelreact === 'boolean' ? saved.channelreact : true,
+        channelReactJobs: Array.isArray(saved.channelReactJobs) ? saved.channelReactJobs : [],
         panelPassword: passFromDb || ''
     };
 }
 
 async function writeUserSettings(ownerKey, patch = {}) {
+    const col = await getSettingsCol();
+    const existingDoc = await col.findOne({ ownerNumber: ownerKey });
+    const rawSaved = existingDoc?.settings && typeof existingDoc.settings === 'object'
+        ? existingDoc.settings
+        : {};
     const current = await readUserSettings(ownerKey);
+
     const next = {
         prefix: typeof patch.prefix === 'string' && patch.prefix.trim() ? patch.prefix.trim() : current.prefix,
         name: typeof patch.name === 'string' && patch.name.trim() ? patch.name.trim() : current.name,
@@ -102,10 +112,15 @@ async function writeUserSettings(ownerKey, patch = {}) {
         logo: typeof patch.logo === 'string' ? patch.logo.trim() : (current.logo || ''),
         antidelete: typeof patch.antidelete === 'boolean' ? patch.antidelete : Boolean(current.antidelete),
         antiedit: typeof patch.antiedit === 'boolean' ? patch.antiedit : Boolean(current.antiedit),
+        channelreact: typeof patch.channelreact === 'boolean'
+            ? patch.channelreact
+            : (typeof rawSaved.channelreact === 'boolean' ? rawSaved.channelreact : true),
+        channelReactJobs: Array.isArray(patch.channelReactJobs)
+            ? patch.channelReactJobs
+            : (Array.isArray(rawSaved.channelReactJobs) ? rawSaved.channelReactJobs : []),
         panelPassword: current.panelPassword || ''
     };
 
-    const col = await getSettingsCol();
     await col.updateOne(
         { ownerNumber: ownerKey },
         {
