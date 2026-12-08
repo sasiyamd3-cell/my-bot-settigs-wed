@@ -89,6 +89,9 @@ async function readUserSettings(ownerKey) {
     return {
         ...baseDefaultSettings,
         ...saved,
+        mode: String(saved.mode || baseDefaultSettings.mode).toLowerCase().trim() === 'private'
+            ? 'private'
+            : 'public',
         channelreact: typeof saved.channelreact === 'boolean' ? saved.channelreact : true,
         channelReactJobs: Array.isArray(saved.channelReactJobs) ? saved.channelReactJobs : [],
         panelPassword: passFromDb || ''
@@ -103,11 +106,16 @@ async function writeUserSettings(ownerKey, patch = {}) {
         : {};
     const current = await readUserSettings(ownerKey);
 
+    const incomingMode = String(patch.mode || '').toLowerCase().trim();
+    const nextMode = (incomingMode === 'private' || incomingMode === 'public')
+        ? incomingMode
+        : current.mode;
+
     const next = {
         prefix: typeof patch.prefix === 'string' && patch.prefix.trim() ? patch.prefix.trim() : current.prefix,
         name: typeof patch.name === 'string' && patch.name.trim() ? patch.name.trim() : current.name,
         from: typeof patch.from === 'string' && patch.from.trim() ? patch.from.trim() : current.from,
-        mode: patch.mode === 'private' || patch.mode === 'public' ? patch.mode : current.mode,
+        mode: nextMode,
         footer: typeof patch.footer === 'string' && patch.footer.trim() ? patch.footer.trim() : current.footer,
         logo: typeof patch.logo === 'string' ? patch.logo.trim() : (current.logo || ''),
         antidelete: typeof patch.antidelete === 'boolean' ? patch.antidelete : Boolean(current.antidelete),
@@ -204,6 +212,7 @@ app.post('/api/settings/:ownerNumber', async (req, res) => {
         }
 
         const saved = await writeUserSettings(ownerKey, req.body || {});
+        console.log(`🛠️ [Panel Save] Owner=${ownerKey} | ReceivedMode=${req.body?.mode} | SavedMode=${saved.mode}`);
         return res.json({ ok: true, ownerNumber: ownerKey, settings: saved });
     } catch (err) {
         isConnected = false;
